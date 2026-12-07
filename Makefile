@@ -33,8 +33,13 @@ all: DAP42.bin SBDAP.bin DAP42DC.bin KITCHEN42.bin \
 clean:
 	$(Q)$(RM) $(BUILD_DIR)/*.bin
 	$(Q)$(MAKE) -C src/ clean
+	$(Q)$(MAKE) -C test/swd/ clean
 
-.PHONY = all clean
+# Host tests, built with the native compiler
+test:
+	$(Q)$(MAKE) -C test/swd/ test
+
+.PHONY: all clean test
 
 $(BUILD_DIR):
 	$(Q)mkdir -p $(BUILD_DIR)

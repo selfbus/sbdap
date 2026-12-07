@@ -281,6 +281,8 @@ extern void     DAP_Setup (void);
 #ifndef DELAY_SLOW_CYCLES
 #define DELAY_SLOW_CYCLES       3U      // Number of cycles for one iteration
 #endif
+// A HAL may provide its own PIN_DELAY_SLOW() (used by the host tests in test/swd)
+#ifndef DAP_HAL_PIN_DELAY_SLOW
 static inline __forceinline void PIN_DELAY_SLOW (uint32_t delay) {
   uint32_t count;
 
@@ -293,6 +295,7 @@ static inline __forceinline void PIN_DELAY_SLOW (uint32_t delay) {
     : "+l" (count) : : "cc"
   );
 }
+#endif
 
 // Fixed delay for fast clock generation
 #ifndef DELAY_FAST_CYCLES

@@ -12,6 +12,9 @@ GTAGS
 *.axf
 *.map
 
+# ignore host test binaries
+test/swd/swd_test
+
 # ignore local makefile settings
 src/local.mk
 
