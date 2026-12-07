@@ -99,6 +99,7 @@ CFLAGS      += -Wextra -Wshadow -Wimplicit-function-declaration
 CFLAGS      += -Wredundant-decls -Wmissing-prototypes -Wstrict-prototypes
 CFLAGS      += -fno-common -ffunction-sections -fdata-sections
 CFLAGS      += --specs=nano.specs
+CFLAGS      += -flto
 
 ####################################################################
 # C++ flags
@@ -124,6 +125,7 @@ LDFLAGS    += -T$(LDSCRIPT)
 LDFLAGS    += -Wl,-Map=$(*).map
 LDFLAGS    += -Wl,--gc-sections
 LDFLAGS    += --specs=nano.specs
+LDFLAGS    += -flto -Os
 ifeq ($(V),99)
 	LDFLAGS+= -Wl,--print-gc-sections
 endif
