@@ -26,8 +26,8 @@
 #include "USB/hid.h"
 #include "DAP/app.h"
 
-static uint8_t request_buffers[DAP_PACKET_SIZE][DAP_PACKET_QUEUE_SIZE];
-static uint8_t response_buffers[DAP_PACKET_SIZE][DAP_PACKET_QUEUE_SIZE];
+static uint8_t request_buffers[DAP_PACKET_QUEUE_SIZE][DAP_PACKET_SIZE];
+static uint8_t response_buffers[DAP_PACKET_QUEUE_SIZE][DAP_PACKET_SIZE];
 
 static uint8_t inbox_tail;
 static uint8_t process_head;
@@ -35,11 +35,16 @@ static uint8_t outbox_head;
 
 static GenericCallback dfu_request_callback = NULL;
 
+/* Advance a queue index; avoids a costly software division on Cortex-M0 */
+static __attribute__((noinline)) uint8_t next_index(uint8_t index) {
+    return (index + 1U < DAP_PACKET_QUEUE_SIZE) ? (uint8_t)(index + 1U) : 0U;
+}
+
 static bool on_receive_report(uint8_t* data, uint16_t len) {
     memcpy((void*)request_buffers[inbox_tail], (const void*)data, len);
-    inbox_tail = (inbox_tail + 1) % DAP_PACKET_QUEUE_SIZE;
+    inbox_tail = next_index(inbox_tail);
 
-    return ((inbox_tail + 1) % DAP_PACKET_QUEUE_SIZE) != outbox_head;
+    return next_index(inbox_tail) != outbox_head;
 }
 
 static void on_send_report(uint8_t* data, uint16_t* len) {
@@ -48,7 +53,7 @@ static void on_send_report(uint8_t* data, uint16_t* len) {
                DAP_PACKET_SIZE);
         *len = DAP_PACKET_SIZE;
 
-        outbox_head = (outbox_head + 1) % DAP_PACKET_QUEUE_SIZE;
+        outbox_head = next_index(outbox_head);
     } else {
         *len = 0;
     }
@@ -89,13 +94,13 @@ bool DAP_app_update(void) {
         memset(response_buffers[process_head], 0, DAP_PACKET_SIZE);
         DAP_ExecuteCommand(request_buffers[process_head],
                            response_buffers[process_head]);
-        process_head = (process_head + 1) % DAP_PACKET_QUEUE_SIZE;
+        process_head = next_index(process_head);
         active = true;
     }
 
     if (outbox_head != process_head) {
         if (hid_send_report(response_buffers[outbox_head], DAP_PACKET_SIZE)) {
-            outbox_head = (outbox_head + 1) % DAP_PACKET_QUEUE_SIZE;
+            outbox_head = next_index(outbox_head);
         }
         active = true;
     }
