@@ -53,6 +53,15 @@
 #include <libopencm3/cm3/systick.h>
 #include <libopencmsis/core_cm3.h>
 
+/*
+ * The pin functions used per SWD bit must be inlined: with -Os, GCC otherwise
+ * emits them as separate functions, and the call overhead dominates the bit time.
+ */
+#define DAP_PIN_INLINE static inline __attribute__((always_inline))
+
+/* Cortex-M0: SUBS (1 cycle) + taken BNE (3 cycles) per PIN_DELAY_SLOW() iteration */
+#define DELAY_SLOW_CYCLES       4U
+
 
 /*
  * TIMESTAMP SUPPORT
@@ -120,7 +129,7 @@ static __inline void PORT_OFF (void)
 SWCLK/TCK I/O pin: Set Output to High.
 Set the SWCLK/TCK DAP hardware I/O pin to high level.
 */
-static __inline void PIN_SWCLK_TCK_SET (void)
+DAP_PIN_INLINE void PIN_SWCLK_TCK_SET (void)
 {
     GPIO_BSRR(SWCLK_GPIO_PORT) = SWCLK_GPIO_PIN;
 }
@@ -129,7 +138,7 @@ static __inline void PIN_SWCLK_TCK_SET (void)
 SWCLK/TCK I/O pin: Set Output to Low.
 Set the SWCLK/TCK DAP hardware I/O pin to low level.
 */
-static __inline void PIN_SWCLK_TCK_CLR (void)
+DAP_PIN_INLINE void PIN_SWCLK_TCK_CLR (void)
 {
     GPIO_BRR(SWCLK_GPIO_PORT) = SWCLK_GPIO_PIN;
 }
@@ -139,7 +148,7 @@ SWDIO/TMS I/O pin: Get Input.
 Returns
     Current status of the SWDIO/TMS DAP hardware I/O pin.
 */
-static __inline uint32_t PIN_SWDIO_TMS_IN  (void)
+DAP_PIN_INLINE uint32_t PIN_SWDIO_TMS_IN  (void)
 {
     return (GPIO_IDR(SWDIO_GPIO_PORT) & SWDIO_GPIO_PIN) ? 0x1 : 0x0;
 }
@@ -148,7 +157,7 @@ static __inline uint32_t PIN_SWDIO_TMS_IN  (void)
 SWDIO/TMS I/O pin: Set Output to High.
 Set the SWDIO/TMS DAP hardware I/O pin to high level.
 */
-static __inline void PIN_SWDIO_TMS_SET (void)
+DAP_PIN_INLINE void PIN_SWDIO_TMS_SET (void)
 {
     GPIO_BSRR(SWDIO_GPIO_PORT) = SWDIO_GPIO_PIN;
 }
@@ -157,7 +166,7 @@ static __inline void PIN_SWDIO_TMS_SET (void)
 SWDIO/TMS I/O pin: Set Output to Low.
 Set the SWDIO/TMS DAP hardware I/O pin to low level.
 */
-static __inline void PIN_SWDIO_TMS_CLR (void)
+DAP_PIN_INLINE void PIN_SWDIO_TMS_CLR (void)
 {
     GPIO_BRR(SWDIO_GPIO_PORT) = SWDIO_GPIO_PIN;
 }
@@ -167,7 +176,7 @@ SWDIO I/O pin: Get Input (used in SWD mode only).
 Returns
     Current status of the SWDIO DAP hardware I/O pin.
 */
-static __inline uint32_t PIN_SWDIO_IN (void)
+DAP_PIN_INLINE uint32_t PIN_SWDIO_IN (void)
 {
     return (GPIO_IDR(SWDIO_GPIO_PORT) & SWDIO_GPIO_PIN) ? 0x1 : 0x0;
 }
@@ -177,20 +186,18 @@ SWDIO I/O pin: Set Output (used in SWD mode only).
 Parameters
     bit	Output value for the SWDIO DAP hardware I/O pin.
 */
-static __inline void PIN_SWDIO_OUT (uint32_t bit)
+DAP_PIN_INLINE void PIN_SWDIO_OUT (uint32_t bit)
 {
-    if (bit & 1) {
-        GPIO_BSRR(SWDIO_GPIO_PORT) = SWDIO_GPIO_PIN;
-    } else {
-        GPIO_BRR(SWDIO_GPIO_PORT) = SWDIO_GPIO_PIN;
-    }
+    // Branchless: BSRR bits 31:16 reset, bits 15:0 set the pin.
+    // Shifting the reset mask right by 16 turns it into the set mask.
+    GPIO_BSRR(SWDIO_GPIO_PORT) = ((uint32_t)SWDIO_GPIO_PIN << 16) >> ((bit & 1U) << 4);
 }
 
 /*
 SWDIO I/O pin: Switch to Output mode (used in SWD mode only).
 Configure the SWDIO DAP hardware I/O pin to output mode. This function is called prior PIN_SWDIO_OUT function calls.
 */
-static __inline void PIN_SWDIO_OUT_ENABLE  (void)
+DAP_PIN_INLINE void PIN_SWDIO_OUT_ENABLE  (void)
 {
 #if defined(SWDIR_GPIO_PORT) && defined(SWDIR_GPIO_PIN)
     // set SWDIO buffer to output mode
@@ -205,7 +212,7 @@ static __inline void PIN_SWDIO_OUT_ENABLE  (void)
 SWDIO I/O pin: Switch to Input mode (used in SWD mode only).
 Configure the SWDIO DAP hardware I/O pin to input mode. This function is called prior PIN_SWDIO_IN function calls.
 */
-static __inline void PIN_SWDIO_OUT_DISABLE (void)
+DAP_PIN_INLINE void PIN_SWDIO_OUT_DISABLE (void)
 {
     GPIO_MODER(SWDIO_GPIO_PORT) &= ~( (0x3 << (SWDIO_GPIO_PIN_NUM * 2)) );
 

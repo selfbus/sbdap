@@ -54,8 +54,6 @@
 #define MAX_SWJ_CLOCK(delay_cycles) \
   ((CPU_CLOCK/2U) / (IO_PORT_WRITE_CYCLES + delay_cycles))
 
-#define CLOCK_DELAY(swj_clock) \
- (((CPU_CLOCK/2U) / swj_clock) - IO_PORT_WRITE_CYCLES)
 
 
          DAP_Data_t DAP_Data;           // DAP Data
@@ -363,25 +361,10 @@ static uint32_t DAP_SWJ_Pins(const uint8_t *request, uint8_t *response) {
 }
 
 
-// Process SWJ Clock command and prepare response
-//   request:  pointer to request data
-//   response: pointer to response data
-//   return:   number of bytes in response (lower 16 bits)
-//             number of bytes in request (upper 16 bits)
-static uint32_t DAP_SWJ_Clock(const uint8_t *request, uint8_t *response) {
-#if ((DAP_SWD != 0) || (DAP_JTAG != 0))
-  uint32_t clock;
+// Configure SWD/JTAG clock
+//   clock:    requested clock frequency in Hz (must not be 0)
+static void DAP_SetClock(uint32_t clock) {
   uint32_t delay;
-
-  clock = (uint32_t)(*(request+0) <<  0) |
-          (uint32_t)(*(request+1) <<  8) |
-          (uint32_t)(*(request+2) << 16) |
-          (uint32_t)(*(request+3) << 24);
-
-  if (clock == 0U) {
-    *response = DAP_ERROR;
-    return ((4U << 16) | 1U);
-  }
 
   if (clock >= MAX_SWJ_CLOCK(DELAY_FAST_CYCLES)) {
     DAP_Data.fast_clock  = 1U;
@@ -399,6 +382,29 @@ static uint32_t DAP_SWJ_Clock(const uint8_t *request, uint8_t *response) {
 
     DAP_Data.clock_delay = delay;
   }
+}
+
+
+// Process SWJ Clock command and prepare response
+//   request:  pointer to request data
+//   response: pointer to response data
+//   return:   number of bytes in response (lower 16 bits)
+//             number of bytes in request (upper 16 bits)
+static uint32_t DAP_SWJ_Clock(const uint8_t *request, uint8_t *response) {
+#if ((DAP_SWD != 0) || (DAP_JTAG != 0))
+  uint32_t clock;
+
+  clock = (uint32_t)(*(request+0) <<  0) |
+          (uint32_t)(*(request+1) <<  8) |
+          (uint32_t)(*(request+2) << 16) |
+          (uint32_t)(*(request+3) << 24);
+
+  if (clock == 0U) {
+    *response = DAP_ERROR;
+    return ((4U << 16) | 1U);
+  }
+
+  DAP_SetClock(clock);
 
   *response = DAP_OK;
 #else
@@ -1757,8 +1763,9 @@ void DAP_Setup(void) {
 
   // Default settings (only non-zero values)
 //DAP_Data.debug_port  = 0U;
-//DAP_Data.fast_clock  = 0U;
-  DAP_Data.clock_delay = CLOCK_DELAY(DAP_DEFAULT_SWJ_CLOCK);
+  // Same calculation as DAP_SWJ_Clock: clock_delay must never be 0, otherwise
+  // PIN_DELAY_SLOW() would loop 2^32 times
+  DAP_SetClock(DAP_DEFAULT_SWJ_CLOCK);
 //DAP_Data.transfer.idle_cycles = 0U;
   DAP_Data.transfer.retry_count = 100U;
 //DAP_Data.transfer.match_retry = 0U;

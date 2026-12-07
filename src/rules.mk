@@ -100,6 +100,7 @@ CFLAGS      += -Wredundant-decls -Wmissing-prototypes -Wstrict-prototypes
 CFLAGS      += -fno-common -ffunction-sections -fdata-sections
 CFLAGS      += --specs=nano.specs
 CFLAGS      += -flto
+CFLAGS      += -masm-syntax-unified
 
 ####################################################################
 # C++ flags

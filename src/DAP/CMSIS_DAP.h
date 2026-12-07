@@ -285,7 +285,13 @@ static inline __forceinline void PIN_DELAY_SLOW (uint32_t delay) {
   uint32_t count;
 
   count = delay;
-  while (--count);
+  // Equivalent to "while (--count);", but written in assembly because GCC
+  // removes empty loops, which would make every clock setting run at full speed
+  __asm__ volatile (
+    "1: subs %0, %0, #1 \n"
+    "   bne  1b         \n"
+    : "+l" (count) : : "cc"
+  );
 }
 
 // Fixed delay for fast clock generation
