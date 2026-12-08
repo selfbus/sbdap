@@ -58,12 +58,13 @@ This information includes:
 /// require 2 processor cycles for a I/O Port Write operation.  If the Debug Unit uses
 /// a Cortex-M0+ processor with high-speed peripheral I/O only 1 processor cycle might be
 /// required.
-/// On the STM32F042 (Cortex-M0) the SWD bit loops in SW_DP.c need about 8 cycles
-/// per clock half-period on top of the delay loop, so this value is calibrated to
-/// that instead of the bare GPIO write time. This makes the clock requested by the
-/// host match the actual SWCLK frequency, and selects the fast (no delay) mode from
-/// about 3 MHz upwards.
-#define IO_PORT_WRITE_CYCLES    8U              ///< Cycles per half-period without delay.
+/// On the STM32F042 (Cortex-M0, 48 MHz, one flash wait state) the SWD bit loops in
+/// SW_DP.c need about 18 cycles per clock half-period on top of the delay loop
+/// (measured: 100/200/1000 kHz requested gave 96/185/710 kHz with 8 here), so this
+/// value is calibrated to that instead of the bare GPIO write time. This makes the
+/// clock requested by the host match the actual SWCLK frequency. The highest SWCLK
+/// is about 1.1 MHz, reached from about 1.3 MHz requested upwards.
+#define IO_PORT_WRITE_CYCLES    18U             ///< Cycles per half-period without delay.
 
 /// Indicate that Serial Wire Debug (SWD) communication mode is available at the Debug Access Port.
 /// This information is returned by the command \ref DAP_Info as part of <b>Capabilities</b>.
