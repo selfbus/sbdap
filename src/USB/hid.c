@@ -143,18 +143,6 @@ hid_control_class_request(usbd_device *usbd_dev,
     return status;
 }
 
-/* Handle sending a report to the host */
-static void hid_interrupt_in(usbd_device *usbd_dev, uint8_t ep) {
-    if (hid_report_in_callback != NULL) {
-        uint8_t buf[USB_HID_MAX_PACKET_SIZE];
-        uint16_t len = 0;
-        hid_report_in_callback(buf, &len);
-        if (len > 0) {
-            usbd_ep_write_packet(usbd_dev, ep, (const void*)buf, len);
-        }
-    }
-}
-
 /* Receive data from the host */
 static void hid_interrupt_out(usbd_device *usbd_dev, uint8_t ep) {
     uint8_t buf[USB_HID_MAX_PACKET_SIZE];
@@ -170,8 +158,15 @@ static void hid_set_config(usbd_device* usbd_dev, uint16_t wValue) {
 
     usbd_ep_setup(usbd_dev, ENDP_HID_REPORT_OUT, USB_ENDPOINT_ATTR_INTERRUPT, 64,
                   &hid_interrupt_out);
+    /*
+     * Reports are sent only by hid_send_report(), which the application calls
+     * until the endpoint accepts the report. Pulling the next report from the
+     * application in the IN completion callback as well would lose it whenever
+     * the application had already refilled the endpoint: the write is then
+     * refused, but the report has been taken from the application's queue.
+     */
     usbd_ep_setup(usbd_dev, ENDP_HID_REPORT_IN, USB_ENDPOINT_ATTR_INTERRUPT, 64,
-                  &hid_interrupt_in);
+                  NULL);
     usbd_register_control_callback(
         usbd_dev,
         USB_REQ_TYPE_STANDARD | USB_REQ_TYPE_INTERFACE,
