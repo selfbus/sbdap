@@ -143,6 +143,17 @@ hid_control_class_request(usbd_device *usbd_dev,
     return status;
 }
 
+/*
+ * IN transfer complete: nothing to do, see hid_set_config(). The callback must
+ * exist nevertheless: without one, libopencm3 clears the RX flag of the endpoint
+ * register, which the OUT endpoint shares, and an OUT report that arrives at
+ * that moment is never read, so the endpoint stays NAK for good.
+ */
+static void hid_interrupt_in(usbd_device *usbd_dev, uint8_t ep) {
+    (void)usbd_dev;
+    (void)ep;
+}
+
 /* Receive data from the host */
 static void hid_interrupt_out(usbd_device *usbd_dev, uint8_t ep) {
     uint8_t buf[USB_HID_MAX_PACKET_SIZE];
@@ -166,7 +177,7 @@ static void hid_set_config(usbd_device* usbd_dev, uint16_t wValue) {
      * refused, but the report has been taken from the application's queue.
      */
     usbd_ep_setup(usbd_dev, ENDP_HID_REPORT_IN, USB_ENDPOINT_ATTR_INTERRUPT, 64,
-                  NULL);
+                  &hid_interrupt_in);
     usbd_register_control_callback(
         usbd_dev,
         USB_REQ_TYPE_STANDARD | USB_REQ_TYPE_INTERFACE,
