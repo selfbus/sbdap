@@ -30,6 +30,7 @@
 #include <string.h>
 #include "DAP/CMSIS_DAP_hal.h"
 #include "DAP/CMSIS_DAP.h"
+#include "version.h"
 
 #ifndef __weak
 #define __weak __attribute__ ((weak))
@@ -61,6 +62,7 @@ volatile uint8_t    DAP_TransferAbort;  // Transfer Abort Flag
 
 
 static const char DAP_FW_Ver [] = DAP_FW_VER;
+static const char ProductFwVer [] = FW_VERSION_STRING;
 
 #if TARGET_DEVICE_FIXED
 static const char TargetDeviceVendor [] = TARGET_DEVICE_VENDOR;
@@ -100,6 +102,10 @@ static uint8_t DAP_Info(uint8_t id, uint8_t *info) {
       length = (uint8_t)sizeof(TargetDeviceName);
       memcpy(info, TargetDeviceName, length);
 #endif
+      break;
+    case DAP_ID_PRODUCT_FW_VER:
+      length = (uint8_t)sizeof(ProductFwVer);
+      memcpy(info, ProductFwVer, length);
       break;
     case DAP_ID_CAPABILITIES:
       info[0] = ((DAP_SWD  != 0)         ? (1U << 0) : 0U) |

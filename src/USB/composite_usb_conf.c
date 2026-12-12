@@ -36,6 +36,7 @@
 #include "vcdc.h"
 
 #include "config.h"
+#include "version.h"
 #include "USB/usb_limits.h"
 
 #define NUM_OUT_ENDPOINTS (HIGHEST_OUT_ENDPOINT - 1)
@@ -84,7 +85,7 @@ static const struct usb_device_descriptor dev = {
     .bMaxPacketSize0 = 64,
     .idVendor = 0x1209,
     .idProduct = 0xDA42,
-    .bcdDevice = 0x0213,
+    .bcdDevice = FW_VERSION_BCD,
     .iManufacturer = STR_MANUFACTURER,
     .iProduct = STR_PRODUCT,
     .iSerialNumber = STR_SERIAL,
