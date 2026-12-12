@@ -7,13 +7,13 @@ jobs:
       contents: write   # needed to create releases for version tags
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Cache Toolchain
         id: cache-toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         env:
           cache-name: cache-toolchain
         with:
@@ -51,7 +51,7 @@ jobs:
           PREFIX: ~/toolchains/gcc-arm-embedded/bin/arm-none-eabi-
 
       - name: Archive Firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-bin
           path: build/*.bin
