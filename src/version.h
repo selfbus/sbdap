@@ -12,9 +12,15 @@
 #ifndef VERSION_H_INCLUDED
 #define VERSION_H_INCLUDED
 
+/*
+ * A build can set the version from outside: "make FW_VERSION=2.2.0" defines
+ * all three parts (the release workflow does this from the tag v2.2.0).
+ */
+#ifndef FW_VERSION_MAJOR
 #define FW_VERSION_MAJOR 2
 #define FW_VERSION_MINOR 2
 #define FW_VERSION_PATCH 0
+#endif
 
 #if (FW_VERSION_MAJOR > 99) || (FW_VERSION_MINOR > 9) || (FW_VERSION_PATCH > 9)
 #error "The version does not fit into bcdDevice (0xJJMN)"

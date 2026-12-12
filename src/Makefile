@@ -87,6 +87,18 @@ OBJS           := $(sort $(OBJS))
 # Add the base directory to the header search path
 CPPFLAGS       += -I.
 
+# Firmware version from outside, e.g. "make FW_VERSION=2.2.0" (see version.h);
+# without it, the version in version.h is used
+ifneq ($(FW_VERSION),)
+FW_VERSION_PARTS := $(subst ., ,$(FW_VERSION))
+ifneq ($(words $(FW_VERSION_PARTS)),3)
+$(error FW_VERSION must be MAJOR.MINOR.PATCH, got '$(FW_VERSION)')
+endif
+CPPFLAGS       += -DFW_VERSION_MAJOR=$(word 1,$(FW_VERSION_PARTS))
+CPPFLAGS       += -DFW_VERSION_MINOR=$(word 2,$(FW_VERSION_PARTS))
+CPPFLAGS       += -DFW_VERSION_PATCH=$(word 3,$(FW_VERSION_PARTS))
+endif
+
 # Add target config directory to the header search path
 CPPFLAGS       += -I$(TARGET_COMMON_DIR)/
 CPPFLAGS       += -I$(TARGET_SPEC_DIR)/
