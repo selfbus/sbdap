@@ -13,8 +13,8 @@
 #define VERSION_H_INCLUDED
 
 #define FW_VERSION_MAJOR 2
-#define FW_VERSION_MINOR 1
-#define FW_VERSION_PATCH 3
+#define FW_VERSION_MINOR 2
+#define FW_VERSION_PATCH 0
 
 #if (FW_VERSION_MAJOR > 99) || (FW_VERSION_MINOR > 9) || (FW_VERSION_PATCH > 9)
 #error "The version does not fit into bcdDevice (0xJJMN)"
